@@ -1,0 +1,19 @@
+stages:
+  - lint
+  - compile
+
+lint_job:
+  stage: lint
+  image: arduino/arduino-cli:latest
+  script:
+    - arduino-lint .
+  only:
+    - main
+
+compile_job:
+  stage: compile
+  image: arduino/arduino-cli:latest
+  script:
+    - arduino-cli compile -b arduino:avr:uno .
+  only:
+    - main
