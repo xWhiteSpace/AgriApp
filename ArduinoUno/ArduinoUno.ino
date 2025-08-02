@@ -1,3 +1,12 @@
+/*
+ * Arduino Dual Motor Control with L293D
+ * 
+ * This project demonstrates how to control two DC motors using the L293D motor driver IC.
+ * The project includes direction control and speed control demonstrations.
+ * 
+ * Updated: Test CI/CD pipeline with GitLab runner
+ */
+
 // Motor A connections
 int enA = 9;
 int in1 = 8;
