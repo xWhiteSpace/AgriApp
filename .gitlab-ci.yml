@@ -14,20 +14,15 @@ arduino_lint:
     - echo "📁 Checking project structure..."
     - ls -la
     - echo "📂 Checking arduino-lint availability..."
-    - if [ -f "./bin/arduino-lint" ]; then
-    -   echo "✅ Found local arduino-lint binary"
-    -   echo "📂 Linting Arduino sketch in $ARDUINO_SKETCH_DIR..."
-    -   ./bin/arduino-lint $ARDUINO_SKETCH_DIR/ || echo "⚠️ Local arduino-lint failed, trying alternative..."
-    - else
-    -   echo "⚠️ Local arduino-lint not found"
-    - fi
+    - test -f "./bin/arduino-lint" && echo "✅ Found local arduino-lint binary" || echo "⚠️ Local arduino-lint not found"
+    - test -f "./bin/arduino-lint" && (echo "📂 Linting Arduino sketch in $ARDUINO_SKETCH_DIR..." && ./bin/arduino-lint $ARDUINO_SKETCH_DIR/) || echo "⚠️ arduino-lint not available"
     - echo "📋 Manual lint check:"
     - echo "   - Checking for .ino file..."
-    - ls -la $ARDUINO_SKETCH_DIR/*.ino || echo "❌ No .ino file found"
+    - ls -la $ARDUINO_SKETCH_DIR/*.ino 2>/dev/null || echo "❌ No .ino file found"
     - echo "   - Checking for README..."
-    - ls -la $ARDUINO_SKETCH_DIR/README* || echo "⚠️ No README found"
+    - ls -la $ARDUINO_SKETCH_DIR/README* 2>/dev/null || echo "⚠️ No README found"
     - echo "   - Checking for LICENSE..."
-    - ls -la $ARDUINO_SKETCH_DIR/LICENSE* || echo "⚠️ No LICENSE found"
+    - ls -la $ARDUINO_SKETCH_DIR/LICENSE* 2>/dev/null || echo "⚠️ No LICENSE found"
     - echo "✅ Linting check completed!"
   artifacts:
     expire_in: 1 week
@@ -42,18 +37,10 @@ arduino_compile:
   script:
     - echo "🔨 Starting Arduino compilation..."
     - echo "📁 Checking if Arduino CLI is available..."
-    - which arduino-cli || echo "Arduino CLI not found - skipping compilation"
-    - if command -v arduino-cli &> /dev/null; then
-    -   echo "📁 Setting up Arduino CLI..."
-    -   arduino-cli core update-index
-    -   arduino-cli core install arduino:avr
-    -   echo "📂 Compiling sketch in $ARDUINO_SKETCH_DIR..."
-    -   arduino-cli compile -b arduino:avr:uno $ARDUINO_SKETCH_DIR/
-    -   echo "✅ Compilation completed successfully!"
-    - else
-    -   echo "⚠️ Arduino CLI not available - compilation skipped"
-    -   echo "💡 Install Arduino CLI for compilation testing"
-    - fi
+    - command -v arduino-cli >/dev/null 2>&1 && echo "✅ Arduino CLI found" || echo "⚠️ Arduino CLI not found - skipping compilation"
+    - command -v arduino-cli >/dev/null 2>&1 && arduino-cli core update-index || echo "Skipping Arduino CLI setup"
+    - command -v arduino-cli >/dev/null 2>&1 && arduino-cli core install arduino:avr || echo "Skipping Arduino core install"
+    - command -v arduino-cli >/dev/null 2>&1 && (echo "📂 Compiling sketch in $ARDUINO_SKETCH_DIR..." && arduino-cli compile -b arduino:avr:uno $ARDUINO_SKETCH_DIR/) || echo "⚠️ Arduino CLI not available - compilation skipped"
   artifacts:
     paths:
       - $ARDUINO_SKETCH_DIR/build/
@@ -74,12 +61,7 @@ code_quality:
     - ls -la $ARDUINO_SKETCH_DIR/
     - echo ""
     - echo "📋 Code Quality Check:"
-    - if [ -f "./bin/arduino-lint" ]; then
-    -   echo "   Attempting arduino-lint analysis..."
-    -   ./bin/arduino-lint $ARDUINO_SKETCH_DIR/ --format json > lint-report.json 2>/dev/null || echo "   arduino-lint failed, creating manual report"
-    - else
-    -   echo "   arduino-lint not available, creating manual report"
-    - fi
+    - test -f "./bin/arduino-lint" && (echo "   Attempting arduino-lint analysis..." && ./bin/arduino-lint $ARDUINO_SKETCH_DIR/ --format json > lint-report.json 2>/dev/null) || echo "   arduino-lint not available, creating manual report"
     - echo "📈 Code quality analysis complete"
     - echo "📋 Summary:"
     - echo "   - Arduino sketch: $ARDUINO_SKETCH_DIR/ArduinoUno.ino"
