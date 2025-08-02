@@ -1,0 +1,35 @@
+stages:
+  - build
+  - test
+
+# Compile Arduino code for Uno
+build-arduino:
+  stage: build
+  image: strm/arduino-cli:latest
+  script:
+    - arduino-cli core update-index
+    - arduino-cli core install arduino:avr
+    - cd src
+    - arduino-cli compile --fqbn arduino:avr:uno .
+  artifacts:
+    paths:
+      - src/mainModule.hex  # Specific to mainModule.ino output
+  tags:
+    - docker
+
+# Run MISRA C checks with Cppcheck
+misra-check:
+  stage: test
+  image: ubuntu:20.04
+  before_script:
+    - apt-get update && apt-get install -y cppcheck python3 python3-pip
+    - pip3 install pygments
+  script:
+    - cd src
+    - cppcheck --addon=misra.py --enable=all mainModule.ino --xml 2> cppcheck-result.xml
+    - cppcheck-htmlreport --file=cppcheck-result.xml --report-dir=misra-report --title="MISRA C Report"
+  artifacts:
+    paths:
+      - misra-report/
+  tags:
+    - docker
