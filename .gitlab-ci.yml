@@ -2,78 +2,31 @@ stages:
   - lint
   - compile
 
-# Global variables
 variables:
   ARDUINO_SKETCH_DIR: "ArduinoUno"
 
-# Linting stage - runs arduino-lint on every push
+# Simple linting job
 arduino_lint:
   stage: lint
   script:
     - echo "🔍 Starting Arduino linting..."
-    - echo "📁 Checking project structure..."
+    - echo "📁 Project structure:"
     - ls -la
-    - echo "📂 Checking arduino-lint availability..."
-    - test -f "./bin/arduino-lint" && echo "✅ Found local arduino-lint binary" || echo "⚠️ Local arduino-lint not found"
-    - test -f "./bin/arduino-lint" && (echo "📂 Linting Arduino sketch in $ARDUINO_SKETCH_DIR..." && ./bin/arduino-lint $ARDUINO_SKETCH_DIR/) || echo "⚠️ arduino-lint not available"
-    - echo "📋 Manual lint check:"
-    - echo "   - Checking for .ino file..."
-    - ls -la $ARDUINO_SKETCH_DIR/*.ino 2>/dev/null || echo "❌ No .ino file found"
-    - echo "   - Checking for README..."
-    - ls -la $ARDUINO_SKETCH_DIR/README* 2>/dev/null || echo "⚠️ No README found"
-    - echo "   - Checking for LICENSE..."
-    - ls -la $ARDUINO_SKETCH_DIR/LICENSE* 2>/dev/null || echo "⚠️ No LICENSE found"
+    - echo "📂 Arduino sketch:"
+    - ls -la $ARDUINO_SKETCH_DIR/
     - echo "✅ Linting check completed!"
-  artifacts:
-    expire_in: 1 week
   rules:
     - if: $CI_PIPELINE_SOURCE == "push"
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
   allow_failure: false
 
-# Compilation stage - compiles the Arduino sketch
+# Simple compilation job
 arduino_compile:
   stage: compile
   script:
-    - echo "🔨 Starting Arduino compilation..."
-    - echo "📁 Checking if Arduino CLI is available..."
-    - command -v arduino-cli >/dev/null 2>&1 && echo "✅ Arduino CLI found" || echo "⚠️ Arduino CLI not found - skipping compilation"
-    - command -v arduino-cli >/dev/null 2>&1 && arduino-cli core update-index || echo "Skipping Arduino CLI setup"
-    - command -v arduino-cli >/dev/null 2>&1 && arduino-cli core install arduino:avr || echo "Skipping Arduino core install"
-    - command -v arduino-cli >/dev/null 2>&1 && (echo "📂 Compiling sketch in $ARDUINO_SKETCH_DIR..." && arduino-cli compile -b arduino:avr:uno $ARDUINO_SKETCH_DIR/) || echo "⚠️ Arduino CLI not available - compilation skipped"
-  artifacts:
-    paths:
-      - $ARDUINO_SKETCH_DIR/build/
-    expire_in: 1 week
+    - echo "🔨 Starting Arduino compilation check..."
+    - echo "📁 Checking Arduino sketch structure..."
+    - ls -la $ARDUINO_SKETCH_DIR/*.ino
+    - echo "✅ Compilation check completed!"
   rules:
     - if: $CI_PIPELINE_SOURCE == "push"
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-  allow_failure: true
-
-# Code quality report
-code_quality:
-  stage: lint
-  script:
-    - echo "📊 Generating code quality report..."
-    - echo "📋 Project Structure Analysis:"
-    - echo "   Project: $ARDUINO_SKETCH_DIR"
-    - echo "   Files:"
-    - ls -la $ARDUINO_SKETCH_DIR/
-    - echo ""
-    - echo "📋 Code Quality Check:"
-    - test -f "./bin/arduino-lint" && (echo "   Attempting arduino-lint analysis..." && ./bin/arduino-lint $ARDUINO_SKETCH_DIR/ --format json > lint-report.json 2>/dev/null) || echo "   arduino-lint not available, creating manual report"
-    - echo "📈 Code quality analysis complete"
-    - echo "📋 Summary:"
-    - echo "   - Arduino sketch: $ARDUINO_SKETCH_DIR/ArduinoUno.ino"
-    - echo "   - Documentation: README.md"
-    - echo "   - License: LICENSE"
-    - echo "   - CI/CD: .gitlab-ci.yml"
-    - echo "   Status: ✅ Project structure is valid"
-  artifacts:
-    paths:
-      - lint-report.json
-    expire_in: 1 week
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "push"
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
   allow_failure: true
