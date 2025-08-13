@@ -1,193 +1,51 @@
-# Arduino Dual Motor Control with L293D
+Smart Agriculture (Arduino Uno)
 
-This Arduino project demonstrates how to control two DC motors using the L293D motor driver IC. The project includes direction control and speed control demonstrations.
+What it is
+- Sensors: BMP180 barometer, DHT11 humiture, raindrop analog, photoresistor (LDR)
+- Display: I2C LCD1602 (0x27/0x3F)
+- Indicator: Built‑in LED (pin 13)
 
-## 🎯 Project Features
+Sketch
+- File: `ArduinoUno.ino`
+- Serial baud: 9600
+- Update interval: `cfg_delay` ms (default 5000)
 
-- **Dual Motor Control**: Control two DC motors independently
-- **Direction Control**: Change motor rotation direction
-- **Speed Control**: PWM-based speed control with acceleration/deceleration
-- **L293D Integration**: Proper motor driver implementation
-- **Demo Sequence**: Automatic demonstration of all features
+Libraries (Library Manager)
+- Adafruit BMP085/BMP180
+- DHT sensor library (Adafruit)
+- LiquidCrystal I2C
 
-## 📋 Components Required
+Wiring (Uno)
+- BMP180 (I2C): VCC→3.3V, GND→GND, SCL→A5, SDA→A4
+- DHT11: VCC→5V, GND→GND, DATA→D2 (4.7k pull‑up to VCC)
+- Raindrop: VCC→5V, GND→GND, AOUT→A0 (DOUT unused)
+- Photoresistor module: VCC→5V, GND→GND, SIG→A1
+- LCD1602 (I2C): VCC→5V, GND→GND, SCL→A5, SDA→A4 (shares I2C bus with BMP180)
 
-### Hardware Components
-- **Arduino UNO** (or compatible board)
-- **2x DC Motors** (5-12V, 100-500mA each)
-- **L293D Motor Driver IC** (or L293D module)
-- **Breadboard** and jumper wires
-- **9V Battery** or power supply for motors
-- **Diode** (1N4007) for motor protection (optional)
+Function naming (agr_<module>_<func>)
+- Barometer: `agr_baroBmp180_init/read/scan/fail`
+- LED: `agr_led_init`, `agr_led_ctrlPres`
+- Rain: `agr_rain_init/read/disp/alarm`
+- Humiture: `agr_humi_init/read/disp/alarm`
+- Light: `agr_light_init/read/disp/alarm`
+- LCD: `agr_lcd1602_init/disp`
 
-### Software Requirements
-- Arduino IDE 1.8.x or later
-- No additional libraries required
+Config knobs (in sketch)
+- `baro_sealev` (hPa), `baro_thresh` (LED threshold hPa)
+- `humi_thresh_high/low` (%)
+- `light_thresh_high/low` (ADC 0‑1023; lower value = brighter)
+- `cfg_baud` (Serial), `cfg_delay` (ms)
 
-## 🔌 Circuit Diagram
+Build & run
+1) Open `ArduinoUno.ino` in Arduino IDE
+2) Tools → Board: Arduino Uno; Port: your device
+3) Install libraries above
+4) Upload; open Serial Monitor at 9600 baud
 
-```
-Arduino UNO                    L293D Motor Driver
-┌─────────────┐               ┌─────────────┐
-│             │               │             │
-│ Pin 3 ──────┼───────────────┤ ENB         │
-│             │               │             │
-│ Pin 4 ──────┼───────────────┤ IN4         │
-│             │               │             │
-│ Pin 5 ──────┼───────────────┤ IN3         │
-│             │               │             │
-│ Pin 7 ──────┼───────────────┤ IN2         │
-│             │               │             │
-│ Pin 8 ──────┼───────────────┤ IN1         │
-│             │               │             │
-│ Pin 9 ──────┼───────────────┤ ENA         │
-│             │               │             │
-│ GND ────────┼───────────────┤ GND         │
-│             │               │             │
-│ 5V ─────────┼───────────────┤ VCC         │
-│             │               │             │
-└─────────────┘               └─────────────┘
-                                      │
-                              ┌───────┴───────┐
-                              │               │
-                              │ Motor A & B   │
-                              │               │
-                              └───────────────┘
-```
+LCD output
+- Line 1: `T:24.8 H:55%`
+- Line 2: `P:1012 L:N R:D` (Light N/L/H, Rain Dry/Wet)
 
-## 🔧 Pin Connections
-
-| Arduino Pin | L293D Pin | Description |
-|-------------|-----------|-------------|
-| Pin 3 | ENB | Motor B Enable (PWM) |
-| Pin 4 | IN4 | Motor B Direction 2 |
-| Pin 5 | IN3 | Motor B Direction 1 |
-| Pin 7 | IN2 | Motor A Direction 2 |
-| Pin 8 | IN1 | Motor A Direction 1 |
-| Pin 9 | ENA | Motor A Enable (PWM) |
-| 5V | VCC | Power supply |
-| GND | GND | Ground connection |
-
-### Motor Connections
-- **Motor A**: Connect to OUT1 and OUT2
-- **Motor B**: Connect to OUT3 and OUT4
-- **Power**: Connect external power supply (9V) to VCC2
-
-## 🚀 Setup Instructions
-
-### 1. Hardware Setup
-1. **Connect Arduino to L293D**:
-   - Arduino Pin 3 → L293D ENB
-   - Arduino Pin 4 → L293D IN4
-   - Arduino Pin 5 → L293D IN3
-   - Arduino Pin 7 → L293D IN2
-   - Arduino Pin 8 → L293D IN1
-   - Arduino Pin 9 → L293D ENA
-   - Arduino 5V → L293D VCC
-   - Arduino GND → L293D GND
-
-2. **Connect Motors**:
-   - Motor A terminals → L293D OUT1 and OUT2
-   - Motor B terminals → L293D OUT3 and OUT4
-
-3. **Power Supply**:
-   - Connect 9V battery or power supply to L293D VCC2
-   - Connect power supply ground to L293D GND
-
-### 2. Software Setup
-1. **Open Arduino IDE**
-2. **Load the sketch**: `ArduinoUno.ino`
-3. **Select board**: Tools → Board → Arduino UNO
-4. **Select port**: Tools → Port → (your Arduino port)
-5. **Upload the code**
-
-## 📊 Expected Behavior
-
-The program runs in a continuous loop with two main demonstrations:
-
-### 1. Direction Control Demo (2 seconds each):
-- ✅ **Forward**: Both motors spin forward for 2 seconds
-- ✅ **Reverse**: Both motors spin backward for 2 seconds
-- ✅ **Stop**: Motors stop for 1 second
-
-### 2. Speed Control Demo:
-- ✅ **Acceleration**: Motors gradually speed up from 0 to full speed
-- ✅ **Deceleration**: Motors gradually slow down from full speed to 0
-- ✅ **Stop**: Motors stop for 1 second
-
-## 🔧 Troubleshooting
-
-### Common Issues:
-
-1. **Motors not spinning**:
-   - Check L293D connections
-   - Verify external power supply
-   - Ensure motor terminals are properly connected
-
-2. **Motors spinning in wrong direction**:
-   - Swap motor terminal connections
-   - Check IN1/IN2 and IN3/IN4 connections
-
-3. **Motors spinning at wrong speed**:
-   - Check ENA and ENB connections
-   - Verify PWM pins (3 and 9)
-
-4. **L293D getting hot**:
-   - Check for short circuits
-   - Ensure proper power supply voltage
-   - Add heat sink if needed
-
-## 🎛️ Customization Options
-
-### Motor Speed
-Modify the speed control loops:
-```cpp
-// Faster acceleration
-for (int i = 0; i < 256; i++) {
-  analogWrite(enA, i);
-  analogWrite(enB, i);
-  delay(10);  // Faster (was 20)
-}
-```
-
-### Direction Control
-Change motor directions:
-```cpp
-// Motor A forward, Motor B backward
-digitalWrite(in1, HIGH);
-digitalWrite(in2, LOW);
-digitalWrite(in3, LOW);
-digitalWrite(in4, HIGH);
-```
-
-### Timing
-Adjust demo timing:
-```cpp
-delay(1000);  // Change from 2000ms to 1000ms
-```
-
-## 📚 Learning Objectives
-
-This project teaches:
-- **Dual Motor Control** with L293D driver
-- **PWM (Pulse Width Modulation)** for speed control
-- **Direction Control** using H-bridge configuration
-- **Acceleration/Deceleration** programming
-- **Motor Driver** integration and wiring
-- **Sequential Programming** with delays
-
-## 🔗 Related Projects
-
-- **Robot Car**: Add wheels and chassis for movement
-- **Variable Speed**: Add potentiometer for manual speed control
-- **Remote Control**: Use IR sensor or Bluetooth module
-- **Line Following**: Add IR sensors for autonomous navigation
-- **Obstacle Avoidance**: Add ultrasonic sensor
-
-## 📄 License
-
-This project is licensed under the MIT License - see the LICENSE file for details.
-
-## 🤝 Contributing
-
-Feel free to submit issues, feature requests, or pull requests to improve this project!
+Lint & git
+- Lint: `./bin/arduino-lint --format text --compliance strict ArduinoUno/ArduinoUno.ino`
+- Commit: `git add ArduinoUno/* && git commit -m "Smart Agro docs" && git push`
