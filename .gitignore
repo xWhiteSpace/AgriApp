@@ -20,3 +20,6 @@ ArduinoUno.tmp/
 *.eep
 *.elf
 *.hex
+
+# Ignore local iOS workspace
+Iphone_AgriApp/
