@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  arduino:
+    name: Arduino Lint & Build (Uno)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Arduino Lint
+        uses: arduino/arduino-lint-action@v2
+        with:
+          path: ArduinoUno
+          compliance: specification
+          recursive: true
+      - name: Compile Sketch (Arduino Uno)
+        uses: arduino/compile-sketches@v1
+        with:
+          fqbn: arduino:avr:uno
+          sketch-paths: |
+            - ArduinoUno
+          libraries: |
+            - name: Adafruit BMP085 Library
+            - name: DHT sensor library
+            - name: LiquidCrystal I2C
+          enable-deltas-report: true
+          output-dir: arduino-build
+      - name: Upload Arduino Build Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: arduino-build
+          path: arduino-build
+
+  ios:
+    name: iOS Build & Tests
+    if: ${{ hashFiles('Iphone_AgriApp/agr_iosApp/agr_iosApp.xcodeproj/project.pbxproj') != '' }}
+    runs-on: macos-14
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Show Xcode version
+        run: xcodebuild -version
+      - name: List Schemes
+        run: xcodebuild -list -project Iphone_AgriApp/agr_iosApp/agr_iosApp.xcodeproj | sed -n '1,200p'
+      - name: Build and Test (Simulator)
+        env:
+          NSUnbufferedIO: YES
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project Iphone_AgriApp/agr_iosApp/agr_iosApp.xcodeproj \
+            -scheme agr_iosApp \
+            -destination 'platform=iOS Simulator,name=iPhone 15' \
+            -derivedDataPath DerivedData \
+            clean build test | tee xcodebuild.log
+      - name: Upload Xcode Logs on Failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcode-logs
+          path: |
+            xcodebuild.log
+            DerivedData/Logs/**/*
