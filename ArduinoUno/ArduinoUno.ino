@@ -292,6 +292,7 @@ void agr_light_alarm(int light_state) {
 // LCD1602 (I2C) MODULE
 // ============================================================================
 bool agr_lcd1602_init() {
+  Wire.begin();
   // Try common I2C addresses
   const uint8_t cand[2] = {0x27, 0x3F};
   uint8_t found = 0;
@@ -330,7 +331,8 @@ void agr_lcd1602_disp(float baro_temp, float baro_pres, float humi_humid, int li
   Serial.print(baro_pres, 1);
   Serial.print(F(" H="));
   Serial.print(humi_humid, 0);
-  Serial.println();
+  Serial.print(F(" R="));
+  Serial.println(rain_state ? 'W' : 'D');
   lcd.clear();
   lcd.setCursor(0, 0);
   if (isnan(baro_temp)) baro_temp = 0.0f;
@@ -346,12 +348,16 @@ void agr_lcd1602_disp(float baro_temp, float baro_pres, float humi_humid, int li
   lcd.print((int)baro_pres);
   lcd.print(F(" L:"));
   switch (light_state) {
-    case 0: lcd.print(F("L")); break;
-    case 2: lcd.print(F("H")); break;
-    default: lcd.print(F("N")); break;
+    case 0: lcd.print('L'); break;
+    case 2: lcd.print('H'); break;
+    default: lcd.print('N'); break;
   }
   lcd.print(F(" R:"));
-  lcd.print(rain_state ? F("W") : F("D"));
+  if (rain_state) {
+    lcd.print("WET");
+  } else {
+    lcd.print("DRY");
+  }
   lcd.display();
 }
 

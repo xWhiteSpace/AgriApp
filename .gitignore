@@ -1,0 +1,22 @@
+# macOS
+.DS_Store
+
+# Build artifacts
+build/
+builds/
+ArduinoUno.tmp/
+
+# IDE
+.vscode/
+.idea/
+
+# Logs / temp
+*.log
+*.tmp
+*.swp
+*.swo
+
+# Arduino
+*.eep
+*.elf
+*.hex
